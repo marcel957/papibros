@@ -2,6 +2,8 @@
 
 Pixel platformer multiplayer lintas device. Tiga map berulang, boss tiap level ke-3, room tetap jalan walau laptop pembuatnya mati.
 
+![Tampilan awal Papibros](docs/preview.png)
+
 ## Teknologi
 
 | Bagian | Dipakai |

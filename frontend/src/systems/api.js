@@ -144,7 +144,13 @@ async function request(path, opts = {}) {
   let data = null;
   try { data = await res.json(); } catch {}
   if (!res.ok) {
-    const err = new Error(data && data.detail ? data.detail : `Error ${res.status}`);
+    let message = `Error ${res.status}`;
+    if (data && data.detail) {
+      message = Array.isArray(data.detail)
+        ? data.detail.map((item) => item.msg || String(item)).join('; ')
+        : String(data.detail);
+    }
+    const err = new Error(message);
     err.status = res.status;
     throw err;
   }

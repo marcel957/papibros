@@ -1,59 +1,40 @@
-# Papibros Frontend (MVP)
+# Papibros Frontend
 
-Frontend game **Papibros** — 2D action-adventure platformer ala Mario (tanpa pedang).
-Stack: Vite + Phaser 3 (Web). API backend FastAPI di `http://localhost:8000`.
+Game **Papibros** — pixel platformer multiplayer lintas device. Stack: Vite + Phaser 3 + MQTT (WebSocket). Backend FastAPI di `http://localhost:8000` bersifat opsional untuk akun/leaderboard server.
 
-## Struktur
+## Jalankan
 
-```
-frontend/
-├── index.html
-├── vite.config.js
-├── package.json
-├── README.md
-└── src/
-    ├── main.js             # Phaser config + inisialisasi game
-    ├── scenes/
-    │   ├── Boot.js         # generate placeholder asset (warna blok)
-    │   ├── Menu.js         # login/register + demo
-    │   ├── Game.js         # level, collider, player, enemy, coin, goal
-    │   └── Result.js       # hasil akhir + tombol kembali
-    ├── entities/
-    │   ├── Player.js       # gerak, lompat, double jump, coyote time
-    │   └── Enemy.js        # patroli + deteksi tepi platform
-    ├── ui/
-    │   └── HUD.js          # timer, koin, nyawa
-    └── systems/
-        └── api.js          # fetch wrapper ke http://localhost:8000
-```
-
-## Cara run
-
-Pastikan backend FastAPI sudah jalan di `http://localhost:8000` (jika belum, auth akan pakai mock agar demo tetap jalan).
-
-```bash
-cd papibros-mvp/frontend
-npm install
+```powershell
+npm ci
 npm run dev
 ```
 
-Buka http://localhost:5173. Canvas tampil 960x540.
+Buka <http://localhost:5173>. Jika backend belum jalan, auth memakai fallback lokal perangkat (`localStorage`) dan room online tetap memakai MQTT publik.
 
 Build produksi:
 
-```bash
+```powershell
 npm run build
 npm run preview
 ```
 
+## Environment (opsional)
+
+Salin `.env.example` menjadi `.env` bila perlu:
+
+| Variabel | Fungsi |
+|---|---|
+| `VITE_PUBLIC_API` | URL backend FastAPI, mis. `https://papibros-api.onrender.com`. Kosong = `http://localhost:8000` saat lokal. |
+| `VITE_PUBLIC_WS` | URL WebSocket backend (bila dipakai). |
+| `VITE_PUBLIC_ORIGIN` | Origin publik untuk link undangan room. |
+| `VITE_GOOGLE_CLIENT_ID` | Client ID Google untuk tombol login Google. |
+| `VITE_MQTT_URL` | Override broker MQTT; default `wss://broker.emqx.io:8084/mqtt`. |
+
 ## Kontrol
 
-- Kiri/Kanan: Arrow atau A / D
-- Lompat: Spasi / Arrow Up / W (double jump tersedia)
-- Tujuan: menyentuh goal (tangan merah di akhir level)
+- Kiri/kanan: `A`/`D` atau panah
+- Lompat: `W`/`↑`/Spasi
+- Dodge: `Space`, serang: klik kiri, parry: klik kanan
+- Mobile: joystick + tombol sentuh
 
-## Catatan
-
-- Tidak ada file gambar asli; semua asset dibuat via Phaser Graphics (warna blok).
-- Token JWT disimpan di memori + `localStorage` kunci `pb_token`.
-- Error jaringan ditangani agar tidak blank screen.
+Panduan lengkap menjalankan backend + frontend + test ada di [`../docs/PANDUAN_JALANKAN.md`](../docs/PANDUAN_JALANKAN.md).

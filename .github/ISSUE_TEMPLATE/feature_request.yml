@@ -1,0 +1,45 @@
+name: Usulan fitur
+description: Usulkan fitur atau perbaikan yang belum ada.
+title: "[Fitur]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: masalah
+    attributes:
+      label: Masalah / kebutuhan
+      description: Apa yang sedang menyulitkan pengguna atau pengembang?
+    validations:
+      required: true
+  - type: textarea
+    id: solusi
+    attributes:
+      label: Usulan solusi
+      description: Jelaskan perilaku yang diinginkan, termasuk batasan bila ada.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatif
+    attributes:
+      label: Alternatif yang sudah dipertimbangkan (opsional)
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Backend / API
+        - Frontend / Game
+        - Multiplayer / Room
+        - CI / Deploy
+        - Dokumentasi
+        - Lainnya
+    validations:
+      required: true
+  - type: checkboxes
+    id: ceklis
+    attributes:
+      label: Sebelum submit
+      options:
+        - label: Sudah mengecek issue yang ada agar tidak duplikat.
+          required: true
+        - label: Tidak menyertakan data sensitif (password, token, DATABASE_URL, isi .env).
+          required: true

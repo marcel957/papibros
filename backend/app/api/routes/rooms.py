@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.core.database import SessionLocal
 from app.core.security import decode_token
+from app.models.player import Player
 from app.models.room import RoomRecord
 
 router = APIRouter(tags=["rooms"])
@@ -230,6 +231,15 @@ def _number(value: Any) -> Optional[float]:
     return max(-2000, min(10000, value))
 
 
+def _active_username(username: str) -> bool:
+    db = SessionLocal()
+    try:
+        player = db.query(Player).filter(Player.username == username).first()
+        return bool(player and player.is_active)
+    finally:
+        db.close()
+
+
 @router.websocket("/ws/rooms/{code}")
 async def room_ws(websocket: WebSocket, code: str):
     normalized = code.strip().upper()
@@ -240,7 +250,7 @@ async def room_ws(websocket: WebSocket, code: str):
 
     payload = decode_token(websocket.query_params.get("token", ""))
     username = (payload or {}).get("sub")
-    if not username:
+    if not isinstance(username, str) or not username or not _active_username(username):
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
         return
 

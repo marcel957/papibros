@@ -23,9 +23,10 @@ def leaderboard(
         .options(joinedload(Run.player))
         .filter(
             Run.level_id == level.id,
-            Run.validated == True,  # noqa: E712
+            Run.status == "finished",
+            Run.validated.is_(True),
         )
-        .order_by(Run.time_ms.asc(), Run.coins.desc(), Run.score.desc())
+        .order_by(Run.score.desc(), Run.time_ms.asc(), Run.id.asc())
         .limit(10)
         .all()
     )

@@ -1,5 +1,7 @@
 # PAPIBROS
 
+[![CI](https://github.com/marcel957/papibros/actions/workflows/ci.yml/badge.svg)](https://github.com/marcel957/papibros/actions/workflows/ci.yml)
+
 Pixel platformer multiplayer lintas device. Tiga map berulang, boss tiap level ke-3, room tetap jalan walau laptop pembuatnya mati.
 
 ![Tampilan awal Papibros](docs/preview.png)
@@ -85,7 +87,44 @@ https://papibros.vercel.app/ludo?room=C8YMVK
 
 `A/D` jalan · `W`/`↑` lompat · `Space` dodge · klik kiri serang · klik kanan parry.
 
+## Menjalankan lokal
+
+Panduan lengkap (Windows/Linux/macOS, SQLite/MySQL/Postgres, test, healthcheck): [`docs/PANDUAN_JALANKAN.md`](docs/PANDUAN_JALANKAN.md).
+
+```bash
+# Terminal 1 — backend (default SQLite, tanpa XAMPP)
+cd backend
+python -m venv .venv
+# Windows: .venv\Scripts\Activate.ps1 | Linux/macOS: source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env   # Windows PowerShell: Copy-Item .env.example .env
+uvicorn app.main:app --reload --port 8000
+
+# Terminal 2 — frontend
+cd frontend
+npm ci
+npm run dev
+```
+
+- Backend: <http://127.0.0.1:8000> (Swagger: <http://127.0.0.1:8000/docs>)
+- Healthcheck: <http://127.0.0.1:8000/health> → `200 {"status":"ok","db":"ok"}`; `503 {"status":"degraded","db":"error"}` jika DB bermasalah.
+- Frontend: <http://localhost:5173>
+
+Butuh Python 3.12 (sama dengan `render.yaml`). Untuk MySQL/XAMPP atau Supabase, ganti `DATABASE_URL` di `backend/.env` — detailnya ada di panduan.
+
+## Test & CI
+
+```bash
+cd backend
+python -m pytest
+```
+
+Workflow GitHub Actions (`.github/workflows/ci.yml`) menjalankan pytest backend, smoke test healthcheck via `uvicorn`, dan build frontend di setiap push/PR ke `main`.
+
 ## Detail
 
-- `docs/PANDUAN_MULTIPLAYER.md` — cara main & deploy
-- `docs/PANDUAN_DAFTAR_DEPLOY.md` — daftar akun cloud (opsional)
+- [`docs/PANDUAN_JALANKAN.md`](docs/PANDUAN_JALANKAN.md) — cara menjalankan backend, frontend, test, healthcheck
+- [`backend/README.md`](backend/README.md) — referensi backend, env, endpoint
+- [`CHANGELOG.md`](CHANGELOG.md) — riwayat perubahan
+- [`docs/PANDUAN_MULTIPLAYER.md`](docs/PANDUAN_MULTIPLAYER.md) — cara main & deploy
+- [`docs/PANDUAN_DAFTAR_DEPLOY.md`](docs/PANDUAN_DAFTAR_DEPLOY.md) — daftar akun cloud (opsional)

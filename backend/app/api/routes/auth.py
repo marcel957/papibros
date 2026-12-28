@@ -7,9 +7,10 @@ import urllib.parse
 import urllib.request
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, get_db
+from app.api.deps import get_db
 from app.core.config import settings
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.player import Player
@@ -31,7 +32,13 @@ def register(payload: RegisterIn, db: Session = Depends(get_db)):
         password_hash=hash_password(payload.password),
     )
     db.add(player)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=400, detail="Username atau email sudah digunakan"
+        )
     db.refresh(player)
     return {
         "id": player.id,
@@ -48,20 +55,21 @@ def login(payload: LoginIn, db: Session = Depends(get_db)):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Username atau password salah",
+            headers={"WWW-Authenticate": "Bearer"},
         )
     if not player.is_active:
         raise HTTPException(status_code=403, detail="Akun tidak aktif")
 
     access_token = create_access_token(data={"sub": player.username})
-    return {"access_token": access_token, "token_type": "bearer"}
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "username": player.username,
+    }
 
 
-@router.post("/google")
-def google_login(payload: GoogleIn, db: Session = Depends(get_db)):
-    if not settings.GOOGLE_CLIENT_ID:
-        raise HTTPException(status_code=503, detail="GOOGLE_CLIENT_ID belum dikonfigurasi")
-
-    url = "https://oauth2.googleapis.com/tokeninfo?id_token=" + urllib.parse.quote(payload.id_token)
+def _fetch_google_token_info(id_token: str) -> dict:
+    url = "https://oauth2.googleapis.com/tokeninfo?id_token=" + urllib.parse.quote(id_token)
     try:
         with urllib.request.urlopen(url, timeout=10) as resp:
             info = json.loads(resp.read().decode("utf-8"))
@@ -69,9 +77,19 @@ def google_login(payload: GoogleIn, db: Session = Depends(get_db)):
         raise HTTPException(status_code=401, detail="Token Google tidak valid")
     if not isinstance(info, dict):
         raise HTTPException(status_code=401, detail="Token Google tidak valid")
+    return info
 
+
+@router.post("/google")
+def google_login(payload: GoogleIn, db: Session = Depends(get_db)):
+    if not settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=503, detail="GOOGLE_CLIENT_ID belum dikonfigurasi")
+
+    info = _fetch_google_token_info(payload.id_token)
     if info.get("aud") != settings.GOOGLE_CLIENT_ID:
         raise HTTPException(status_code=401, detail="Audiens token Google tidak cocok")
+    if info.get("email_verified") not in (True, "true"):
+        raise HTTPException(status_code=401, detail="Email Google belum terverifikasi")
     try:
         is_expired = int(info.get("exp", 0)) <= time.time()
     except (TypeError, ValueError):
@@ -83,11 +101,13 @@ def google_login(payload: GoogleIn, db: Session = Depends(get_db)):
     if not email:
         raise HTTPException(status_code=400, detail="Email Google tidak ditemukan")
     name = str(info.get("name") or "")
-    sub = str(info.get("sub") or "")
+    sub = str(info.get("sub") or "").strip()
+    if not sub:
+        raise HTTPException(status_code=401, detail="Token Google tidak valid")
 
     player = db.query(Player).filter(Player.email == email).first()
-    if not player:
-        # Google account has no password; use a random hash nobody can type.
+    if player is None:
+        # Akun Google tidak punya password lokal; hash acak tidak bisa ditebak.
         local = email.split("@")[0]
         base = re.sub(r"[^a-zA-Z0-9_.-]", "", local or name or sub)[:40] or "google"
         username = base
@@ -102,8 +122,14 @@ def google_login(payload: GoogleIn, db: Session = Depends(get_db)):
             is_active=True,
         )
         db.add(player)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            raise HTTPException(status_code=400, detail="Email Google sudah digunakan")
         db.refresh(player)
+    if not player.is_active:
+        raise HTTPException(status_code=403, detail="Akun tidak aktif")
 
     return {
         "access_token": create_access_token(data={"sub": player.username}),

@@ -499,8 +499,16 @@ export default class MenuScene extends Phaser.Scene {
     const password = this.passwordInput.value || "";
     this.authMode = mode;
 
+    if (mode === "register" && !/^[A-Za-z0-9_.-]{3,50}$/.test(username)) {
+      this.message.setText("Username 3-50 karakter: huruf, angka, . _ -").setColor(RED);
+      return;
+    }
     if (username.length < 3) {
       this.message.setText("Username minimal 3 karakter").setColor(RED);
+      return;
+    }
+    if (mode === "register" && password.length < 8) {
+      this.message.setText("Password minimal 8 karakter").setColor(RED);
       return;
     }
     if (password.length < 4) {

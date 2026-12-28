@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Panduan menjalankan Papibros
+    url: https://github.com/marcel957/papibros/blob/main/docs/PANDUAN_JALANKAN.md
+    about: Setup lokal, test pytest, healthcheck, CI, dan troubleshooting.
+  - name: Panduan deploy
+    url: https://github.com/marcel957/papibros/blob/main/docs/PANDUAN_DAFTAR_DEPLOY.md
+    about: Deploy Vercel, Render, dan Supabase.

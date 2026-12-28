@@ -1,4 +1,4 @@
-import random
+import secrets
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -11,6 +11,13 @@ from app.models.run import Run
 from app.schemas import RunCreate, RunFinish
 
 router = APIRouter(prefix="/runs", tags=["runs"])
+
+TIME_BONUS_WINDOW_MS = 60_000
+
+
+def _calculate_score(coins: int, time_ms: int) -> int:
+    """Skor dihitung di server: koin + bonus waktu, tanpa mempercayai klien."""
+    return coins * 10 + max(0, TIME_BONUS_WINDOW_MS - time_ms) // 100
 
 
 @router.post("")
@@ -25,7 +32,13 @@ def create_run(
     if not level.is_published:
         raise HTTPException(status_code=400, detail="Level belum diterbitkan")
 
-    seed = random.randint(100000, 999999)
+    # Hanya boleh ada satu run aktif per pemain.
+    db.query(Run).filter(
+        Run.player_id == current_user.id,
+        Run.status == "active",
+    ).update({Run.status: "abandoned"}, synchronize_session=False)
+
+    seed = secrets.randbelow(900_000) + 100_000
     run = Run(
         player_id=current_user.id,
         level_id=level.id,
@@ -56,6 +69,7 @@ def finish_run(
     run = (
         db.query(Run)
         .filter(Run.id == run_id, Run.player_id == current_user.id)
+        .with_for_update()
         .first()
     )
     if not run:
@@ -67,7 +81,7 @@ def finish_run(
     run.finished_at = datetime.now(timezone.utc)
     run.time_ms = payload.time_ms
     run.coins = payload.coins
-    run.score = payload.score
+    run.score = _calculate_score(payload.coins, payload.time_ms)
     run.validated = True
     db.commit()
     db.refresh(run)

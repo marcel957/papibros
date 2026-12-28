@@ -1,0 +1,71 @@
+name: Laporan bug
+description: Laporkan perilaku yang tidak sesuai atau error.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Terima kasih sudah melapor. Jangan sertakan password, token, `DATABASE_URL`, atau isi `.env`.
+  - type: textarea
+    id: ringkasan
+    attributes:
+      label: Ringkasan masalah
+      description: Apa yang terjadi dan dampaknya?
+      placeholder: Contoh — /health membalas 200 padahal database mati.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Backend / API
+        - Frontend / Game
+        - Multiplayer / Room
+        - CI / Deploy
+        - Dokumentasi
+        - Lainnya
+    validations:
+      required: true
+  - type: textarea
+    id: langkah
+    attributes:
+      label: Langkah reproduksi
+      description: Tulis langkah minimal untuk memunculkan masalah.
+      placeholder: |
+        1. Jalankan `uvicorn app.main:app --port 8000`
+        2. Jalankan `curl http://127.0.0.1:8000/health`
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: hasil
+    attributes:
+      label: Hasil yang diharapkan vs aktual
+      description: Sertakan status HTTP, pesan error, atau screenshot bila relevan.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, versi Python/Node, dan database yang dipakai.
+      placeholder: Windows 11, Python 3.12, Node 22, SQLite
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log tambahan (opsional)
+      description: Tempel log yang sudah disensor. Jangan sertakan secret.
+      render: shell
+  - type: checkboxes
+    id: ceklis
+    attributes:
+      label: Sebelum submit
+      options:
+        - label: Sudah membaca docs/PANDUAN_JALANKAN.md dan mengecek issue yang sudah ada.
+          required: true
+        - label: Tidak menyertakan data sensitif (password, token, DATABASE_URL, isi .env).
+          required: true

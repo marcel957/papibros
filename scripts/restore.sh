@@ -95,6 +95,7 @@ docker compose exec -T db sh -c \
 if docker compose ps --status running --services 2>/dev/null | tr -d '\r' | grep -qx 'api'; then
   echo "Me-restart api untuk membersihkan connection pool..."
   docker compose restart api > /dev/null
+  docker compose up -d --wait api > /dev/null
 fi
 
 echo "Restore selesai."

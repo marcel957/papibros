@@ -51,6 +51,9 @@ dist/
 .DS_Store
 Thumbs.db
 
+# Backup database lokal (scripts/backup.sh)
+/backups/
+
 # Local databases / dumps
 *.sqlite
 *.sqlite3

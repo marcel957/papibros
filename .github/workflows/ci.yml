@@ -15,6 +15,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    name: Lint (ruff + shellcheck)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+
+      - name: Install dev dependencies
+        working-directory: backend
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements-dev.txt
+
+      - name: Ruff
+        working-directory: backend
+        run: ruff check .
+
+      - name: ShellCheck
+        run: |
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq shellcheck
+          fi
+          shellcheck scripts/backup.sh scripts/restore.sh
+
   backend:
     name: Backend (pytest + healthcheck)
     runs-on: ubuntu-latest
@@ -50,7 +83,7 @@ jobs:
           python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > uvicorn.log 2>&1 &
           SERVER_PID=$!
           trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8000/health > health.json; then
               cat health.json
               grep -q '"status":"ok"' health.json
@@ -86,3 +119,70 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  docker:
+    name: Docker (build + smoke)
+    runs-on: ubuntu-latest
+    needs: [lint, backend]
+    env:
+      IMAGE_TAG: ci
+      API_PORT: "8000"
+      DB_USER: papibros
+      DB_PASSWORD: ci-only-papibros-db-password
+      DB_NAME: papibros
+      JWT_SECRET: ci-only-secret-key-0123456789abcdef
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build --tag "papibros-api:${IMAGE_TAG}" --file backend/Dockerfile backend
+
+      - name: Validate compose config
+        run: docker compose config --quiet
+
+      - name: Start stack
+        run: docker compose up -d --no-build --wait --wait-timeout 120
+
+      - name: Smoke test healthcheck and demo login
+        run: |
+          curl -fsS http://127.0.0.1:8000/health | tee health.json
+          grep -q '"status":"ok"' health.json
+          grep -q '"db":"ok"' health.json
+          curl -fsS -X POST http://127.0.0.1:8000/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"demo","password":"demo1234"}' | grep -q '"access_token"'
+
+      - name: Test backup and restore
+        run: |
+          set -euo pipefail
+          bash scripts/backup.sh
+          DUMP_FILE="$(find backups -maxdepth 1 -type f -name 'papibros-*.dump' | sort | tail -n 1)"
+          test -s "$DUMP_FILE"
+          test -f "$DUMP_FILE.sha256"
+          echo "Backup: $DUMP_FILE"
+
+          # Data yang dibuat setelah backup harus hilang setelah restore.
+          curl -fsS -X POST http://127.0.0.1:8000/auth/register \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"restorecheck","password":"password123"}' | grep -q '"username":"restorecheck"'
+
+          bash scripts/restore.sh "$DUMP_FILE" --yes
+
+          curl -fsS -X POST http://127.0.0.1:8000/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"demo","password":"demo1234"}' | grep -q '"access_token"'
+          STATUS="$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"restorecheck","password":"password123"}')"
+          echo "Login restorecheck setelah restore: HTTP $STATUS"
+          test "$STATUS" = "401"
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop stack
+        if: always()
+        run: docker compose down

@@ -9,7 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.api.routes import auth, levels, leaderboard, rooms, runs
+from app.api.routes import auth, leaderboard, levels, rooms, runs
 from app.core.config import get_cors_origins, settings
 from app.core.database import Base, engine, get_db
 from app.models import Level, Player, RoomRecord, Run  # noqa: F401  ensure models registered

@@ -12,6 +12,8 @@ RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 # Manifest di-bind-mount supaya layer install cukup invalid saat requirements berubah.
+# Cache pip ada di cache mount BuildKit, bukan di layer image (DL3042 false positive).
+# hadolint ignore=DL3042
 RUN --mount=type=bind,source=requirements.txt,target=requirements.txt \
     --mount=type=cache,target=/root/.cache/pip \
     pip install --requirement requirements.txt

@@ -63,6 +63,18 @@ CREATE DATABASE db_papibros CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 2. Salin connection string **Session pooler**, ubah prefix menjadi `postgresql+psycopg://...`.
 3. Isi `DATABASE_URL` di Render; jangan commit nilainya.
 
+## Docker (opsional)
+
+Dari root repo, `compose.yaml` menjalankan `api` (image dari `backend/Dockerfile`) + PostgreSQL 16:
+
+```bash
+cp .env.example .env   # ganti DB_PASSWORD dan JWT_SECRET
+docker compose up -d --build --wait
+curl -fsS http://127.0.0.1:8000/health
+```
+
+Image memakai multi-stage build, user non-root (`1001:1001`), dan healthcheck `/health`. Backup/restore: `bash scripts/backup.sh` dan `bash scripts/restore.sh backups/<file>.dump`. Detail arsitektur dan runbook ada di [`docs/ARSITEKTUR_DOCKER.md`](../docs/ARSITEKTUR_DOCKER.md).
+
 ## Healthcheck
 
 `GET /health` menjalankan `SELECT 1` ke database:

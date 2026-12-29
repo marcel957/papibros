@@ -17,6 +17,7 @@ Pixel platformer multiplayer lintas device. Tiga map berulang, boss tiap level k
 | Deploy | Vercel |
 | Leaderboard | Supabase Postgres, cadangan GitHub JSON |
 | Backend opsional | FastAPI + Supabase Postgres (Render) |
+| Docker lokal | Docker Compose: backend FastAPI + PostgreSQL 16 |
 
 ## Alur main
 
@@ -112,6 +113,23 @@ npm run dev
 
 Butuh Python 3.12 (sama dengan `render.yaml`). Untuk MySQL/XAMPP atau Supabase, ganti `DATABASE_URL` di `backend/.env` — detailnya ada di panduan.
 
+## Docker (opsional)
+
+Stack lokal berisi backend FastAPI + PostgreSQL 16 lewat `compose.yaml` (butuh Docker Engine/Desktop dengan Compose v2):
+
+```bash
+cp .env.example .env   # ganti DB_PASSWORD dan JWT_SECRET
+docker compose up -d --build --wait
+curl -fsS http://127.0.0.1:8000/health
+```
+
+- API: <http://127.0.0.1:8000> (hanya loopback) · Swagger: <http://127.0.0.1:8000/docs>
+- Stop tanpa menghapus data: `docker compose down` (jangan pakai `-v` tanpa backup)
+- Backup: `bash scripts/backup.sh` → `backups/papibros-*.dump` + checksum
+- Restore: `bash scripts/restore.sh backups/<file>.dump`
+
+Arsitektur, keamanan container, runbook, dan detail CI ada di [`docs/ARSITEKTUR_DOCKER.md`](docs/ARSITEKTUR_DOCKER.md).
+
 ## Test & CI
 
 ```bash
@@ -119,11 +137,12 @@ cd backend
 python -m pytest
 ```
 
-Workflow GitHub Actions (`.github/workflows/ci.yml`) menjalankan pytest backend, smoke test healthcheck via `uvicorn`, dan build frontend di setiap push/PR ke `main`.
+Workflow GitHub Actions (`.github/workflows/ci.yml`) menjalankan lint (`ruff` + `shellcheck`), pytest backend, smoke test healthcheck via `uvicorn`, build frontend, serta job Docker (build image, jalankan stack dengan PostgreSQL, smoke `/health` + login demo, lalu uji backup/restore) di setiap push/PR ke `main`.
 
 ## Detail
 
 - [`docs/PANDUAN_JALANKAN.md`](docs/PANDUAN_JALANKAN.md) — cara menjalankan backend, frontend, test, healthcheck
+- [`docs/ARSITEKTUR_DOCKER.md`](docs/ARSITEKTUR_DOCKER.md) — arsitektur Docker, Compose, backup/restore, CI, runbook
 - [`backend/README.md`](backend/README.md) — referensi backend, env, endpoint
 - [`CHANGELOG.md`](CHANGELOG.md) — riwayat perubahan
 - [`docs/PANDUAN_MULTIPLAYER.md`](docs/PANDUAN_MULTIPLAYER.md) — cara main & deploy

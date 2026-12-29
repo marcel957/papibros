@@ -4,6 +4,18 @@ Semua perubahan penting pada proyek ini dicatat di file ini. Format mengikuti [K
 
 ## [Unreleased]
 
+### Added
+
+- Docker: `backend/Dockerfile` multi-stage (Python 3.12.8 slim, virtualenv terpisah, user non-root `1001:1001`, healthcheck `/health`), `backend/.dockerignore`, `compose.yaml` (service `api` + PostgreSQL 16.10, healthcheck, volume `pgdata`, port API loopback), dan `.env.example` root.
+- Script operasi: `scripts/backup.sh` (`pg_dump` format custom, validasi arsip, checksum SHA-256, retensi 7 hari) dan `scripts/restore.sh` (verifikasi checksum, `pg_restore --clean --single-transaction`, konfirmasi interaktif / `--yes`, restart `api`).
+- `docs/ARSITEKTUR_DOCKER.md`: diagram arsitektur, komponen, cara menjalankan, backup/restore, CI, dan runbook.
+- CI: job `lint` (`ruff` + `shellcheck`) dan job `docker` (build image, `compose up --wait` dengan PostgreSQL, smoke `/health` + login demo, uji backup/restore), plus `ruff==0.8.6` dan `backend/ruff.toml`.
+
+### Changed
+
+- Rapikan import tidak terpakai dan urutan import di backend agar lolos `ruff` (`levels.py`, `models/__init__.py`, `database.py`, `main.py`).
+- `.gitignore` mengabaikan folder `/backups/`; `.gitattributes` memaksa `*.sh` memakai LF.
+
 ## [0.2.0] - 2026-12-28
 
 ### Added

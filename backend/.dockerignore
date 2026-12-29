@@ -1,0 +1,41 @@
+# Rahasia & konfigurasi lokal
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+credentials*.json
+service-account*.json
+token*.json
+*secret*.json
+
+# Virtualenv & cache Python
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Database & artefak lokal
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+backups/
+
+# Tidak dibutuhkan image runtime
+tests/
+*.md
+requirements-dev.txt
+pytest.ini
+
+# Meta Docker
+Dockerfile
+.dockerignore
